@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lead Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#080810;color:#fff;font-family:'DM Sans',sans-serif;min-height:100vh}
+  input,select,textarea{font-family:'DM Sans',sans-serif}
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-track{background:#111}
+  ::-webkit-scrollbar-thumb{background:#222;border-radius:4px}
+
+  .header{padding:28px 20px 0;max-width:900px;margin:0 auto}
+  .header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+  h1{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;background:linear-gradient(135deg,#fff 40%,#555);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{color:#444;font-size:13px;margin-top:4px}
+
+  .add-btn{background:linear-gradient(135deg,#6c3fff,#c44de8);border:none;border-radius:10px;padding:10px 18px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'DM Sans',sans-serif}
+
+  .stats{display:flex;gap:8px;margin-top:20px;overflow-x:auto;padding-bottom:4px}
+  .stat-card{border-radius:10px;padding:8px 14px;min-width:80px;flex-shrink:0;text-align:center}
+  .stat-num{font-size:20px;font-weight:700;font-family:'Syne',sans-serif}
+  .stat-label{font-size:10px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+
+  .filters{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .filters input,.filters select{background:#111;border:1px solid #1e1e2e;border-radius:8px;padding:8px 12px;color:#aaa;font-size:13px;outline:none;flex:1 1 140px;min-width:0}
+  .filters input::placeholder{color:#444}
+
+  .leads{max-width:900px;margin:16px auto 40px;padding:0 20px}
+  .lead-card{background:#0d0d16;border:1px solid #161625;border-radius:12px;padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+  .avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;border:1px solid #222}
+  .lead-info{flex:1;min-width:0}
+  .lead-handle{color:#fff;font-weight:600;font-size:14px}
+  .lead-name{color:#444;font-size:12px;margin-left:6px}
+  .lead-meta{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;align-items:center}
+  .niche-tag{color:#444;font-size:11px;background:#111;border:1px solid #1e1e2e;border-radius:20px;padding:1px 8px}
+  .platform-tag{color:#333;font-size:11px}
+  .notes-preview{color:#333;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+  .lead-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .badge{padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  .edit-btn{background:none;border:1px solid #1e1e2e;border-radius:6px;padding:4px 10px;color:#555;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif}
+  .del-btn{background:none;border:none;color:#333;font-size:20px;cursor:pointer;line-height:1}
+  .empty{text-align:center;color:#333;padding:60px 0;font-size:14px}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal{background:#0f0f17;border:1px solid #222;border-radius:16px;padding:28px;width:100%;max-width:460px;box-shadow:0 24px 80px rgba(0,0,0,.7)}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+  .modal-title{color:#fff;font-size:18px;font-family:'Syne',sans-serif;font-weight:700}
+  .close-btn{background:none;border:none;color:#555;font-size:24px;cursor:pointer}
+  .field{margin-bottom:14px}
+  .field label{color:#666;font-size:11px;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:6px}
+  .field input,.field select,.field textarea{width:100%;background:#151520;border:1px solid #222;border-radius:8px;padding:10px 12px;color:#fff;font-size:14px;outline:none;font-family:'DM Sans',sans-serif}
+  .field textarea{resize:vertical}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  .status-pills{display:flex;flex-wrap:wrap;gap:8px}
+  .status-pill{border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;border:1px solid;font-family:'DM Sans',sans-serif}
+  .modal-actions{display:flex;gap:10px;margin-top:20px}
+  .cancel-btn{flex:1;background:transparent;border:1px solid #222;border-radius:8px;padding:11px;color:#555;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif}
+  .save-btn{flex:2;background:linear-gradient(135deg,#6c3fff,#c44de8);border:none;border-radius:8px;padding:11px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif}
+
+  /* Toast */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a2e;border:1px solid #2a2a4e;color:#a0c4ff;padding:10px 20px;border-radius:30px;font-size:13px;z-index:200;opacity:0;transition:opacity .3s}
+  .toast.show{opacity:1}
+
+  /* Loading */
+  .loading{text-align:center;color:#333;padding:60px 0;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>Lead Pipeline</h1>
+      <p class="subtitle">Video editing · Client acquisition tracker</p>
+    </div>
+    <button class="add-btn" onclick="openModal()">+ Add Lead</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="filters">
+    <input type="text" id="search" placeholder="Search handle or name..." oninput="renderLeads()"/>
+    <select id="filterStatus" onchange="renderLeads()">
+      <option value="All">All Statuses</option>
+      <option>Prospected</option><option>DMed</option><option>Replied</option>
+      <option>Call</option><option>Client</option><option>Dead</option>
+    </select>
+    <select id="filterNiche" onchange="renderLeads()">
+      <option value="All">All Niches</option>
+      <option>Real Estate</option><option>SaaS</option><option>Coaching</option>
+      <option>E-commerce</option><option>AI</option><option>Self-Improvement</option>
+      <option>Entrepreneurship</option><option>Sales</option><option>Other</option>
+    </select>
+  </div>
+</div>
+
+<div class="leads" id="leads"><div class="loading">Loading your leads...</div></div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" style="display:none" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Add Lead</span>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="field"><label>Instagram Handle</label><input id="f-handle" placeholder="@username"/></div>
+    <div class="field"><label>Full Name (optional)</label><input id="f-name" placeholder="John Doe"/></div>
+    <div class="grid-2">
+      <div class="field" style="margin:0"><label>Niche</label>
+        <select id="f-niche">
+          <option>Real Estate</option><option>SaaS</option><option>Coaching</option>
+          <option>E-commerce</option><option>AI</option><option>Self-Improvement</option>
+          <option>Entrepreneurship</option><option>Sales</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field" style="margin:0"><label>Platform</label>
+        <select id="f-platform">
+          <option>Instagram</option><option>YouTube</option><option>LinkedIn</option>
+          <option>TikTok</option><option>Twitter</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Status</label>
+      <div class="status-pills" id="statusPills"></div>
+    </div>
+    <div class="field"><label>Notes</label><textarea id="f-notes" rows="3" placeholder="e.g. No reply yet, follow up Friday..."></textarea></div>
+    <div class="modal-actions">
+      <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+      <button class="save-btn" onclick="saveLead()">Save Lead</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="overlay" id="deleteOverlay" style="display:none" onclick="closeDelete()">
+  <div class="modal" style="max-width:320px;text-align:center" onclick="event.stopPropagation()">
+    <p style="color:#fff;margin-bottom:20px;font-size:15px">Remove this lead?</p>
+    <div style="display:flex;gap:10px">
+      <button class="cancel-btn" onclick="closeDelete()">Cancel</button>
+      <button onclick="confirmDelete()" style="flex:1;background:#3a0d0d;border:1px solid #5a1a1a;border-radius:8px;padding:10px;color:#e84d4d;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif">Remove</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://hwpebzwyqzoclatcvuko.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_XzqvptOYxv3kgho66Vxgmw_WRYg0vpA';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const STATUSES = ['Prospected','DMed','Replied','Call','Client','Dead'];
+const NICHES = ['Real Estate','SaaS','Coaching','E-commerce','AI','Self-Improvement','Entrepreneurship','Sales','Other'];
+
+const STATUS_STYLE = {
+  Prospected:{bg:'#1a1a2e',text:'#a0a0c0',border:'#2a2a4e'},
+  DMed:{bg:'#0d2137',text:'#4da6e8',border:'#1a4a6e'},
+  Replied:{bg:'#0d2a1a',text:'#4de89a',border:'#1a5a3a'},
+  Call:{bg:'#2a1a0d',text:'#e8a44d',border:'#5a3a1a'},
+  Client:{bg:'#1a0d2a',text:'#c44de8',border:'#3a1a5a'},
+  Dead:{bg:'#1a1a1a',text:'#555',border:'#2a2a2a'},
+};
+
+let leads = [];
+let editingId = null;
+let deletingId = null;
+let selectedStatus = 'Prospected';
+
+// Init
+async function init() {
+  const { data, error } = await sb.from('leads').select('*').order('created_at', { ascending: false });
+  if (error) { showToast('Error loading leads'); return; }
+  leads = data || [];
+  renderStats();
+  renderLeads();
+}
+
+function renderStats() {
+  const el = document.getElementById('stats');
+  el.innerHTML = STATUSES.filter(s => s !== 'Dead').map(s => {
+    const c = STATUS_STYLE[s];
+    const count = leads.filter(l => l.status === s).length;
+    return `<div class="stat-card" style="background:${c.bg};border:1px solid ${c.border}">
+      <div class="stat-num" style="color:${c.text}">${count}</div>
+      <div class="stat-label" style="color:${c.text}">${s}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderLeads() {
+  const search = document.getElementById('search').value.toLowerCase();
+  const fs = document.getElementById('filterStatus').value;
+  const fn = document.getElementById('filterNiche').value;
+  const el = document.getElementById('leads');
+
+  const filtered = leads.filter(l => {
+    if (fs !== 'All' && l.status !== fs) return false;
+    if (fn !== 'All' && l.niche !== fn) return false;
+    if (search && !l.handle?.toLowerCase().includes(search) && !l.name?.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty">No leads found.</div>`;
+    return;
+  }
+
+  el.innerHTML = filtered.map(lead => {
+    const c = STATUS_STYLE[lead.status] || STATUS_STYLE['Prospected'];
+    const initial = (lead.handle?.[1] || '?').toUpperCase();
+    const hue = ((lead.handle?.charCodeAt(1) || 0) * 17) % 360;
+    return `<div class="lead-card">
+      <div class="avatar" style="background:hsl(${hue},40%,18%)">${initial}</div>
+      <div class="lead-info">
+        <div>
+          <span class="lead-handle">${lead.handle || ''}</span>
+          ${lead.name ? `<span class="lead-name">${lead.name}</span>` : ''}
+        </div>
+        <div class="lead-meta">
+          <span class="niche-tag">${lead.niche || ''}</span>
+          <span class="platform-tag">${lead.platform || ''}</span>
+          ${lead.notes ? `<span class="notes-preview">· ${lead.notes}</span>` : ''}
+        </div>
+      </div>
+      <div class="lead-right">
+        <span class="badge" style="background:${c.bg};color:${c.text};border:1px solid ${c.border}">${lead.status}</span>
+        <button class="edit-btn" onclick="openModal('${lead.id}')">Edit</button>
+        <button class="del-btn" onclick="openDelete('${lead.id}')">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Modal
+function openModal(id = null) {
+  editingId = id;
+  selectedStatus = 'Prospected';
+  document.getElementById('modalTitle').textContent = id ? 'Edit Lead' : 'Add Lead';
+
+  if (id) {
+    const lead = leads.find(l => l.id === id);
+    document.getElementById('f-handle').value = lead.handle || '';
+    document.getElementById('f-name').value = lead.name || '';
+    document.getElementById('f-niche').value = lead.niche || 'Real Estate';
+    document.getElementById('f-platform').value = lead.platform || 'Instagram';
+    document.getElementById('f-notes').value = lead.notes || '';
+    selectedStatus = lead.status || 'Prospected';
+  } else {
+    document.getElementById('f-handle').value = '';
+    document.getElementById('f-name').value = '';
+    document.getElementById('f-niche').value = 'Real Estate';
+    document.getElementById('f-platform').value = 'Instagram';
+    document.getElementById('f-notes').value = '';
+  }
+
+  renderStatusPills();
+  document.getElementById('overlay').style.display = 'flex';
+}
+
+function renderStatusPills() {
+  document.getElementById('statusPills').innerHTML = STATUSES.map(s => {
+    const c = STATUS_STYLE[s];
+    const active = s === selectedStatus;
+    return `<button class="status-pill" 
+      style="background:${active ? c.bg : 'transparent'};color:${active ? c.text : '#444'};border-color:${active ? c.border : '#222'}"
+      onclick="selectStatus('${s}')">${s}</button>`;
+  }).join('');
+}
+
+function selectStatus(s) {
+  selectedStatus = s;
+  renderStatusPills();
+}
+
+function closeModal() {
+  document.getElementById('overlay').style.display = 'none';
+  editingId = null;
+}
+
+async function saveLead() {
+  const handle = document.getElementById('f-handle').value.trim();
+  if (!handle) { showToast('Handle is required'); return; }
+
+  const payload = {
+    handle,
+    name: document.getElementById('f-name').value.trim(),
+    niche: document.getElementById('f-niche').value,
+    platform: document.getElementById('f-platform').value,
+    status: selectedStatus,
+    notes: document.getElementById('f-notes').value.trim(),
+    date: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric'}),
+  };
+
+  if (editingId) {
+    const { error } = await sb.from('leads').update(payload).eq('id', editingId);
+    if (error) { showToast('Error saving'); return; }
+    showToast('Lead updated ✓');
+  } else {
+    const { error } = await sb.from('leads').insert([payload]);
+    if (error) { showToast('Error adding lead'); return; }
+    showToast('Lead added ✓');
+  }
+
+  closeModal();
+  await init();
+}
+
+// Delete
+function openDelete(id) {
+  deletingId = id;
+  document.getElementById('deleteOverlay').style.display = 'flex';
+}
+function closeDelete() {
+  document.getElementById('deleteOverlay').style.display = 'none';
+  deletingId = null;
+}
+async function confirmDelete() {
+  if (!deletingId) return;
+  const { error } = await sb.from('leads').delete().eq('id', deletingId);
+  if (error) { showToast('Error deleting'); return; }
+  showToast('Lead removed');
+  closeDelete();
+  await init();
+}
+
+// Toast
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+init();
+</script>
+</body>
+</html>
